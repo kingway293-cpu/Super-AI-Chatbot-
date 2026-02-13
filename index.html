@@ -1,0 +1,196 @@
+import streamlit as st
+import google.generativeai as genai
+from gtts import gTTS
+import json
+import os
+import time
+
+# --- 1. SUPER MEMORY CONFIGURATION ---
+# This file saves your chat history so the AI never forgets your projects.
+MEMORY_FILE = "nexus_super_memory.json"
+
+def load_memory():
+    if os.path.exists(MEMORY_FILE):
+        with open(MEMORY_FILE, "r") as f:
+            return json.load(f)
+    return []
+
+def save_memory(chat_history):
+    with open(MEMORY_FILE, "w") as f:
+        json.dump(chat_history, f)
+
+# --- 2. AI SETUP ---
+# Get your FREE API Key from: https://aistudio.google.com/app/apikey
+API_KEY = "YOUR_GEMINI_API_KEY_HERE" 
+genai.configure(api_key=API_KEY)
+model = genai.GenerativeModel('gemini-1.5-flash')
+
+# --- 3. PAGE CONFIG ---
+st.set_page_config(page_title="Nexus AI - Super Assistant", page_icon="🚀", layout="wide")
+
+# --- 4. SECURE LOGIN SYSTEM ---
+if "authenticated" not in st.session_state:
+    st.session_state.authenticated = False
+
+if not st.session_state.authenticated:
+    st.title("🔒 Nexus AI Secure Access")
+    with st.form("login_form"):
+        username = st.text_input("Username")
+        password = st.text_input("Password", type="password")
+        submit = st.form_submit_button("Login")
+        
+        if submit:
+            if username == "admin" and password == "dev123": # Change these credentials
+                st.session_state.authenticated = True
+                st.success("Access Granted!")
+                time.sleep(1)
+                st.rerun()
+            else:
+                st.error("Invalid Username or Password.")
+    st.stop()
+
+# --- 5. APP INTERFACE ---
+st.title("🤖 Nexus AI: Multi-Tasking Assistant")
+st.markdown("---")
+
+# Sidebar for controls
+st.sidebar.header("Assistant Settings")
+st.sidebar.info("Status: Super Memory Active ✅")
+
+if "messages" not in st.session_state:
+    st.session_state.messages = load_memory()
+
+# Display chat history from Super Memory
+for message in st.session_state.messages:
+    with st.chat_message(message["role"]):
+        st.markdown(message["content"])
+
+# --- 6. AI LOGIC (Game Dev, Video, Voice) ---
+user_input = st.chat_input("Ask me to write a game script or create a video plan...")
+
+if user_input:
+    # Add user message to UI and Memory
+    st.session_state.messages.append({"role": "user", "content": user_input})
+    with st.chat_message("user"):
+        st.markdown(user_input)
+
+    with st.chat_message("assistant"):
+        with st.spinner("Nexus is thinking..."):
+            try:
+                # Provide context from memory to the AI
+                context = "\n".join([m["content"] for m in st.session_state.messages[-10:]])
+                response = model.generate_content(f"Memory Context:\n{context}\n\nTask: {user_input}")
+                ai_reply = response.text
+                
+                st.markdown(ai_reply)
+
+                # Generate Voice-over
+                tts = gTTS(text=ai_reply[:250], lang='en') # Speaks first 250 chars
+                tts.save("speech.mp3")
+                st.audio("speech.mp3")
+
+                # Save to Super Memory
+                st.session_state.messages.append({"role": "assistant", "content": ai_reply})
+                save_memory(st.session_state.messages)
+
+            except Exception as e:
+                st.error(f"Error connecting to AI: {e}")
+
+# Sidebar Button to clear memory
+if st.sidebar.button("Wipe Super Memory"):
+    save_memory([])
+    st.session_state.messages = []
+    st.rerun()import streamlit as st
+import google.generativeai as genai
+from gtts import gTTS
+import json
+import os
+import requests
+
+# --- 1. CONFIGURATION & MEMORY ---
+MEMORY_FILE = "nexus_ultra_memory.json"
+def load_mem():
+    return json.load(open(MEMORY_FILE, "r")) if os.path.exists(MEMORY_FILE) else []
+def save_mem(data):
+    json.dump(data, open(MEMORY_FILE, "w"))
+
+# --- 2. API SETUP ---
+# Replace with your actual API Keys
+GEMINI_API_KEY = "YOUR_GEMINI_API_KEY"
+# Optional: Add an Image API Key (e.g., OpenAI or Stability)
+IMAGE_API_KEY = "YOUR_IMAGE_API_KEY" 
+
+genai.configure(api_key=GEMINI_API_KEY)
+model = genai.GenerativeModel('gemini-1.5-flash')
+
+# --- 3. PAGE SETUP ---
+st.set_page_config(page_title="Nexus AI Ultra", layout="wide", page_icon="🎨")
+
+# --- 4. LOGIN SYSTEM ---
+if "auth" not in st.session_state:
+    st.session_state.auth = False
+
+if not st.session_state.auth:
+    st.title("🛡️ Nexus AI Secure Portal")
+    user = st.text_input("Username")
+    pas = st.text_input("Password", type="password")
+    if st.button("Access Nexus"):
+        if user == "admin" and pas == "nexus786":
+            st.session_state.auth = True
+            st.rerun()
+    st.stop()
+
+# --- 5. MAIN INTERFACE ---
+st.title("🚀 Nexus AI: Game, Video & Image Master")
+st.sidebar.title("Tools Dashboard")
+mode = st.sidebar.selectbox("Select Mode", ["Chat & Code", "Generate Image", "Video Scripting"])
+
+if "messages" not in st.session_state:
+    st.session_state.messages = load_mem()
+
+# --- 6. IMAGE GENERATION LOGIC ---
+if mode == "Generate Image":
+    st.header("🎨 AI Image Generator")
+    prompt = st.text_input("Describe the image (e.g., 'Cyberpunk Game Character')")
+    if st.button("Generate"):
+        with st.spinner("Generating art..."):
+            # Note: This is a placeholder for an Image API call
+            st.info("Integrating with Image API... Rendering your vision.")
+            # Example: requests.post(URL, json={"prompt": prompt}, headers=HEADERS)
+            st.warning("Connect your DALL-E or Stability API key to see the result here.")
+
+# --- 7. CHAT & SUPER MEMORY LOGIC ---
+else:
+    for m in st.session_state.messages:
+        with st.chat_message(m["role"]):
+            st.markdown(m["content"])
+
+    user_query = st.chat_input("Ask me anything...")
+
+    if user_query:
+        st.session_state.messages.append({"role": "user", "content": user_query})
+        with st.chat_message("user"):
+            st.markdown(user_query)
+
+        with st.chat_message("assistant"):
+            # Super Memory Context
+            history = "\n".join([m["content"] for m in st.session_state.messages[-5:]])
+            response = model.generate_content(f"Context: {history}\n\nTask: {user_query}")
+            
+            # Text Response
+            st.markdown(response.text)
+            
+            # Voice-over Response
+            tts = gTTS(text=response.text[:200], lang='en')
+            tts.save("reply.mp3")
+            st.audio("reply.mp3")
+
+            # Save to Super Memory
+            st.session_state.messages.append({"role": "assistant", "content": response.text})
+            save_mem(st.session_state.messages)
+
+# Sidebar Clear
+if st.sidebar.button("Wipe All Data"):
+    save_mem([])
+    st.session_state.messages = []
+    st.rerun()
